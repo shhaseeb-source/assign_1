@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "652179017031",
+    "project_id": "shopease-763ca",
+    "storage_bucket": "shopease-763ca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:652179017031:android:c00f5be08fd8f226941062",
+        "android_client_info": {
+          "package_name": "com.example.shopease"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAa7P8pKBlWyaxHQwyb6K4Q3uJgMtlcXPc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
