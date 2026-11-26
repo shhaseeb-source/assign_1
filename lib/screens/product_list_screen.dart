@@ -132,7 +132,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'We are stocking the shelves.',
+                          'We are stocking the shelves.\nCheck back after Assignment 2.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AppColors.muted, height: 1.4),
                         ),
