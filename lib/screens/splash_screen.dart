@@ -33,10 +33,13 @@ class _SplashScreenState extends State<SplashScreen>
       AuthService.instance.isLoggedIn(),
       Future<void>.delayed(const Duration(milliseconds: 1500)),
     ]);
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     final loggedIn = results[0] as bool;
-    final Widget page =
-        loggedIn ? const ProductListScreen() : const LoginScreen();
+    final Widget page = loggedIn
+        ? const ProductListScreen()
+        : const LoginScreen();
 
     // pushReplacement: splash is removed from the back stack.
     Navigator.of(context).pushReplacement(

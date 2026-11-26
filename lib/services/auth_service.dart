@@ -12,7 +12,8 @@ class AuthService {
   User? get currentUser => _auth.currentUser;
 
   /// Waits for Firebase to restore the saved session (used by the splash).
-  Future<bool> isLoggedIn() async => (await _auth.authStateChanges().first) != null;
+  Future<bool> isLoggedIn() async =>
+      (await _auth.authStateChanges().first) != null;
 
   Future<void> signIn(String email, String password) =>
       _auth.signInWithEmailAndPassword(email: email, password: password);
@@ -47,7 +48,9 @@ class AuthService {
 
   Future<String?> fetchName() async {
     final user = _auth.currentUser;
-    if (user == null) return null;
+    if (user == null) {
+      return null;
+    }
     try {
       final doc = await _db.collection('users').doc(user.uid).get();
       return doc.data()?['name'] as String?;

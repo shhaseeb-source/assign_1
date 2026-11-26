@@ -23,14 +23,21 @@ ThemeData buildTheme() {
   );
 
   OutlineInputBorder border(Color c, [double w = 0]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: w == 0 ? BorderSide.none : BorderSide(color: c, width: w),
-      );
+    borderRadius: BorderRadius.circular(16),
+    borderSide: w == 0 ? BorderSide.none : BorderSide(color: c, width: w),
+  );
 
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.bg,
-    textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
-        .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.navy,
+      foregroundColor: Colors.white,
+      centerTitle: false,
+      elevation: 0,
+    ),
+    textTheme: GoogleFonts.plusJakartaSansTextTheme(
+      base.textTheme,
+    ).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.field,

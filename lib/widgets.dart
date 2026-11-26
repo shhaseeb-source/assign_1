@@ -26,8 +26,11 @@ class BrandLogo extends StatelessWidget {
           color: AppColors.orange,
           borderRadius: BorderRadius.circular(size * 0.32),
         ),
-        child: Icon(Icons.shopping_cart_rounded,
-            color: AppColors.navy, size: size * 0.52),
+        child: Icon(
+          Icons.shopping_cart_rounded,
+          color: AppColors.navy,
+          size: size * 0.52,
+        ),
       ),
     );
   }
@@ -83,9 +86,7 @@ class AuthShell extends StatelessWidget {
                           const SizedBox(height: 28),
                           Text(
                             title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
+                            style: Theme.of(context).textTheme.headlineMedium
                                 ?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w800,
@@ -95,7 +96,9 @@ class AuthShell extends StatelessWidget {
                           Text(
                             subtitle,
                             style: const TextStyle(
-                                color: Colors.white70, fontSize: 15),
+                              color: Colors.white70,
+                              fontSize: 15,
+                            ),
                           ),
                         ],
                       ),
@@ -107,8 +110,9 @@ class AuthShell extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
                       decoration: const BoxDecoration(
                         color: Colors.white,
-                        borderRadius:
-                            BorderRadius.vertical(top: Radius.circular(32)),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
                       ),
                       child: child,
                     ),
@@ -171,9 +175,11 @@ class _AppTextFieldState extends State<AppTextField> {
         suffixIcon: widget.isPassword
             ? IconButton(
                 onPressed: () => setState(() => _hidden = !_hidden),
-                icon: Icon(_hidden
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined),
+                icon: Icon(
+                  _hidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
                 tooltip: _hidden ? 'Show password' : 'Hide password',
               )
             : null,
@@ -205,8 +211,9 @@ class PrimaryButton extends StatelessWidget {
           backgroundColor: AppColors.orange,
           foregroundColor: AppColors.navy,
           disabledBackgroundColor: AppColors.orange.withValues(alpha: 0.6),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
         child: loading
@@ -214,7 +221,9 @@ class PrimaryButton extends StatelessWidget {
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2.6, color: AppColors.navy),
+                  strokeWidth: 2.6,
+                  color: AppColors.navy,
+                ),
               )
             : Text(label),
       ),

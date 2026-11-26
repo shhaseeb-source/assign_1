@@ -27,19 +27,28 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
+    if (_loading) {
+      return;
+    }
     FocusScope.of(context).unfocus();
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      return;
+    }
     setState(() => _loading = true);
     try {
       await AuthService.instance.signIn(_email.text.trim(), _password.text);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       // Clear the back stack: Back will not return to login.
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const ProductListScreen()),
         (route) => false,
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _loading = false);
       showMessage(context, AuthService.message(e));
     }
@@ -53,10 +62,14 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     try {
       await AuthService.instance.sendPasswordReset(email);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       showMessage(context, 'Reset link sent to $email');
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       showMessage(context, AuthService.message(e));
     }
   }
@@ -98,7 +111,11 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            PrimaryButton(label: 'Log in', loading: _loading, onPressed: _login),
+            PrimaryButton(
+              label: 'Log in',
+              loading: _loading,
+              onPressed: _login,
+            ),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

@@ -30,8 +30,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _signUp() async {
+    if (_loading) {
+      return;
+    }
     FocusScope.of(context).unfocus();
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      return;
+    }
     setState(() => _loading = true);
     try {
       await AuthService.instance.signUp(
@@ -39,13 +44,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const ProductListScreen()),
         (route) => false,
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _loading = false);
       showMessage(context, AuthService.message(e));
     }
@@ -102,7 +111,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ),
             const SizedBox(height: 24),
             PrimaryButton(
-                label: 'Sign up', loading: _loading, onPressed: _signUp),
+              label: 'Sign up',
+              loading: _loading,
+              onPressed: _signUp,
+            ),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
