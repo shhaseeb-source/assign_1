@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../firebase_options.dart';
 
@@ -44,6 +45,39 @@ class NotificationService extends ChangeNotifier {
   AuthorizationStatus? _permission;
   RemoteMessage? _pendingOpen;
   Future<void> _tokenWrites = Future<void>.value();
+  final _preferences = SharedPreferencesAsync();
+  Future<void>? _preferenceLoad;
+  bool _preferencesLoaded = false;
+  bool _pushEnabled = true, _foregroundAlerts = true, _disablePending = false;
+
+  bool get settingsReady => _preferencesLoaded;
+  bool get pushEnabled => _pushEnabled;
+  bool get foregroundAlerts => _foregroundAlerts;
+
+  Future<void> _loadPreferences() async {
+    if (_preferencesLoaded) return;
+    try {
+      await (_preferenceLoad ??= _readPreferences());
+    } catch (_) {
+      _preferenceLoad = null;
+      rethrow;
+    }
+  }
+
+  Future<void> _readPreferences() async {
+    final push = await _preferences.getBool('shopease.pushEnabled');
+    final alerts = await _preferences.getBool('shopease.foregroundAlerts');
+    _pushEnabled = push ?? true;
+    _foregroundAlerts = alerts ?? true;
+    _preferencesLoaded = true;
+    notifyListeners();
+    final pending = _pendingOpen;
+    if (!_pushEnabled) {
+      _pendingOpen = null;
+    } else if (pending != null) {
+      _receive(pending, open: true);
+    }
+  }
 
   List<ReceivedNotification> get items => List.unmodifiable(_items);
   Stream<ReceivedNotification> get foreground => _foreground.stream;
@@ -55,6 +89,12 @@ class NotificationService extends ChangeNotifier {
       _permission == AuthorizationStatus.provisional;
   String get permissionLabel => !supported
       ? 'Push notifications are available in the Android app.'
+      : !_preferencesLoaded
+      ? 'Loading notification settings...'
+      : !_pushEnabled
+      ? _disablePending
+          ? 'Phone delivery is not confirmed off yet. Reconnect and retry.'
+          : 'Push notifications are off on this phone.'
       : _permission == null
       ? 'Permission has not been checked.'
       : allowed
@@ -106,7 +146,11 @@ class NotificationService extends ChangeNotifier {
 
   void _receive(RemoteMessage message, {bool open = false}) {
     final uid = _auth.currentUser?.uid;
-    if (uid == null || _loggingOut) return;
+    if (uid == null || _loggingOut || !_preferencesLoaded) return;
+    if (!_pushEnabled) {
+      if (open) _pendingOpen = null;
+      return;
+    }
     // A trusted sender should include userId when sending account-specific data.
     final target = message.data['userId'];
     if (target != null && target != uid) {
@@ -118,13 +162,14 @@ class NotificationService extends ChangeNotifier {
       _items.insert(0, item);
       if (_items.length > 50) _items.removeLast();
       notifyListeners();
-      if (!open) _foreground.add(item);
+      if (!open && _foregroundAlerts) _foreground.add(item);
     }
     if (open) _openRequests.add(null);
   }
 
   bool takePendingOpen() {
-    if (_pendingOpen == null || _auth.currentUser == null) return false;
+    if (_pendingOpen == null || _auth.currentUser == null ||
+        !_preferencesLoaded || !_pushEnabled) return false;
     _pendingOpen = null;
     return true;
   }
@@ -137,18 +182,8 @@ class NotificationService extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final settings = requestPermission
-          ? await _fcm.requestPermission(alert: true, badge: true, sound: true)
-          : await _fcm.getNotificationSettings();
-      _permission = settings.authorizationStatus;
-      if (allowed && _auth.currentUser?.uid == owner && !_loggingOut) {
-        final token = await _fcm.getToken().timeout(const Duration(seconds: 15));
-        if (token == null) {
-          throw const NotificationException('No device token yet. Please try again.');
-        }
-        if (_auth.currentUser?.uid != owner || _loggingOut) return;
-        await _queueToken(token);
-      }
+      await _loadPreferences();
+      await _syncConnection(owner, requestPermission: requestPermission);
     } catch (error) {
       _report(error);
     } finally {
@@ -157,12 +192,87 @@ class NotificationService extends ChangeNotifier {
     }
   }
 
+  Future<void> setPushEnabled(bool enabled) async {
+    if (!supported || _busy || _loggingOut) return;
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await _loadPreferences();
+      await _preferences.setBool('shopease.pushEnabled', enabled);
+      _pushEnabled = enabled;
+      _disablePending = !enabled;
+      if (!enabled) _pendingOpen = null;
+      notifyListeners();
+      await _syncConnection(
+        _auth.currentUser?.uid,
+        requestPermission: enabled,
+      );
+    } catch (error) {
+      if (!_pushEnabled && _disablePending) {
+        _report(const NotificationException(
+          'Push is paused in the app, but phone delivery could not be disabled. Reconnect and retry.',
+        ));
+      } else {
+        _report(error);
+      }
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setForegroundAlerts(bool enabled) async {
+    if (!supported || _busy || _loggingOut) return;
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await _loadPreferences();
+      await _preferences.setBool('shopease.foregroundAlerts', enabled);
+      _foregroundAlerts = enabled;
+    } catch (_) {
+      _report(const NotificationException('Could not save your alert preference. Please retry.'));
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _syncConnection(String? owner, {bool requestPermission = false}) async {
+    if (!_pushEnabled) {
+      _disablePending = true;
+      await _removeDeviceToken();
+      _disablePending = false;
+      return;
+    }
+    if (owner == null || _auth.currentUser?.uid != owner || _loggingOut) {
+      throw const NotificationException('Please log in again.');
+    }
+    final settings = requestPermission
+        ? await _fcm.requestPermission(alert: true, badge: true, sound: true)
+        : await _fcm.getNotificationSettings();
+    _permission = settings.authorizationStatus;
+    if (!allowed || _auth.currentUser?.uid != owner || _loggingOut) return;
+    await _fcm.setAutoInitEnabled(true);
+    final token = await _fcm.getToken().timeout(const Duration(seconds: 15));
+    if (token == null) {
+      throw const NotificationException('No device token yet. Please try again.');
+    }
+    if (_auth.currentUser?.uid != owner || _loggingOut || !_pushEnabled) return;
+    await _queueToken(token);
+    final pending = _pendingOpen;
+    if (pending != null) _receive(pending, open: true);
+  }
+
   Future<void> _queueToken(String token) {
     final owner = _auth.currentUser?.uid;
-    if (owner == null || _loggingOut) return Future<void>.value();
+    if (owner == null || _loggingOut || !_preferencesLoaded || !_pushEnabled) {
+      return Future<void>.value();
+    }
     // Serialize refresh writes so older tokens cannot overwrite newer tokens.
     final task = _tokenWrites.then((_) async {
-      if (_auth.currentUser?.uid != owner || _loggingOut) return;
+      if (_auth.currentUser?.uid != owner || _loggingOut || !_pushEnabled) return;
       _token = token;
       notifyListeners();
       // One active phone token per account for this prototype. No credentials
@@ -178,29 +288,32 @@ class NotificationService extends ChangeNotifier {
 
   Future<void> unregisterBeforeSignOut() async {
     if (!supported) return;
-    final owner = _auth.currentUser?.uid;
-    final token = _token;
     _loggingOut = true;
     try {
-      // Invalidate the token before sign-out so a later account cannot receive
-      // account-specific pushes sent to the previous account's token.
-      await _fcm.deleteToken().timeout(const Duration(seconds: 15));
+      await _removeDeviceToken();
     } catch (_) {
       _loggingOut = false;
       throw const NotificationException(
         'Could not disconnect notifications. Reconnect and try logging out again.',
       );
     }
-    _token = null;
     _items.clear();
     _pendingOpen = null;
     notifyListeners();
+  }
+
+  Future<void> _removeDeviceToken() async {
+    final owner = _auth.currentUser?.uid;
+    final token = _token;
+    // Persisted native opt-out prevents automatic token recreation after restart.
+    await _fcm.setAutoInitEnabled(false);
+    await _fcm.deleteToken().timeout(const Duration(seconds: 15));
+    _token = null;
     if (owner == null || token == null) return;
     try {
       await _db.runTransaction((transaction) async {
         final ref = _db.collection('users').doc(owner);
         final doc = await transaction.get(ref);
-        // Another phone may have registered since this phone last saved.
         if (doc.data()?['fcmToken'] == token) {
           transaction.update(ref, {
             'fcmToken': FieldValue.delete(),
@@ -209,7 +322,7 @@ class NotificationService extends ChangeNotifier {
         }
       }).timeout(const Duration(seconds: 10));
     } catch (_) {
-      // The old server token is already invalidated; cleanup can be retried later.
+      // This device token is invalidated even if server cleanup is unavailable.
     }
   }
 
