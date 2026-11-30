@@ -168,8 +168,12 @@ class NotificationService extends ChangeNotifier {
   }
 
   bool takePendingOpen() {
-    if (_pendingOpen == null || _auth.currentUser == null ||
-        !_preferencesLoaded || !_pushEnabled) return false;
+    if (_pendingOpen == null ||
+        _auth.currentUser == null ||
+        !_preferencesLoaded ||
+        !_pushEnabled) {
+      return false;
+    }
     _pendingOpen = null;
     return true;
   }
@@ -271,7 +275,7 @@ class NotificationService extends ChangeNotifier {
       return Future<void>.value();
     }
     // Serialize refresh writes so older tokens cannot overwrite newer tokens.
-    final task = _tokenWrites.then((_) async {
+    final Future<void> task = _tokenWrites.then<void>((_) async {
       if (_auth.currentUser?.uid != owner || _loggingOut || !_pushEnabled) return;
       _token = token;
       notifyListeners();
@@ -282,7 +286,9 @@ class NotificationService extends ChangeNotifier {
         'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true)).timeout(const Duration(seconds: 15));
     });
-    _tokenWrites = task.catchError((Object error) => _report(error));
+    _tokenWrites = task.catchError((Object error) {
+      _report(error);
+    });
     return _tokenWrites;
   }
 
