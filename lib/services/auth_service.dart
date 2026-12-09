@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'notification_service.dart';
 
 /// All Firebase logic lives here, so screens only call simple methods.
 class AuthService {
@@ -60,14 +59,10 @@ class AuthService {
     }
   }
 
-  Future<void> signOut() async {
-    await NotificationService.instance.unregisterBeforeSignOut();
-    await _auth.signOut();
-  }
+  Future<void> signOut() => _auth.signOut();
 
   /// Turns Firebase errors into short, readable messages.
   static String message(Object e) {
-    if (e is NotificationException) return e.message;
     if (e is FirebaseAuthException) {
       switch (e.code) {
         case 'invalid-credential':
