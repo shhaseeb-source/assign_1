@@ -13,7 +13,6 @@ import 'cart_screen.dart';
 import 'login_screen.dart';
 import 'image_credits_screen.dart';
 import 'product_detail_screen.dart';
-import 'profile_screen.dart';
 
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
@@ -78,13 +77,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
     appBar: AppBar(
       title: const Text('ShopEase'),
       actions: [
-        IconButton(
-          tooltip: 'My profile',
-          icon: const Icon(Icons.person_outline),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ProfileScreen()),
-          ),
-        ),
         IconButton(
           tooltip: 'My cart',
           icon: const Icon(Icons.shopping_cart_outlined),
