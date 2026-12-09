@@ -108,9 +108,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 money(p.price),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
-                  color: AppColors.navy,
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w800,
                 ),
               ),

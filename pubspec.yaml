@@ -39,7 +39,10 @@ dependencies:
   cloud_firestore: ^5.4.4
   google_fonts: ^6.2.1
   firebase_messaging: ^15.2.10
-  shared_preferences: ^2.5.3
+  shared_preferences: ^2.5.5
+  flutter_local_notifications: ^22.3.3
+  share_plus: ^13.3.1
+  url_launcher: ^6.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
