@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/cart_totals.dart';
 import '../services/auth_service.dart';
+import '../services/order_notifier.dart';
 import '../services/shop_service.dart';
 import '../shop_widgets.dart';
 import '../theme.dart';
@@ -67,6 +68,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           'street': _address.text.trim(),
         },
       );
+      await OrderNotifier.show(id); // NEW: notification (never throws)
       if (!mounted) {
         return;
       }

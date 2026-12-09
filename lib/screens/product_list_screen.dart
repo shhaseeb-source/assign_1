@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/order_notifier.dart';
 import '../widgets.dart';
 import 'cart_screen.dart';
 import 'home_tab.dart';
@@ -27,6 +28,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
   @override
   void initState() {
     super.initState();
+    OrderNotifier.requestPermission(); // Android 13+: asks once
     // Signing out clears every protected route, including an open cart/detail.
     _authListener = FirebaseAuth.instance.authStateChanges().listen((user) {
       if (user == null && mounted) {
