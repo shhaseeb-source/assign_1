@@ -9,45 +9,18 @@ class AppColors {
   static const ink = Color(0xFF1B2440);
   static const muted = Color(0xFF6B7490);
   static const error = Color(0xFFD64545);
-
-  // Dark-mode colours
-  static const darkBg = Color(0xFF0F1426);
-  static const darkSurface = Color(0xFF1A2138);
-  static const darkField = Color(0xFF242C47);
-  static const darkInk = Color(0xFFE8ECF8);
 }
 
-ThemeData buildTheme() => _build(Brightness.light);
-
-ThemeData buildDarkTheme() => _build(Brightness.dark);
-
-ThemeData _build(Brightness brightness) {
-  final dark = brightness == Brightness.dark;
-
-  final scheme = dark
-      ? ColorScheme.fromSeed(
-          seedColor: AppColors.navy,
-          brightness: Brightness.dark,
-          secondary: AppColors.orange,
-          error: AppColors.error,
-          surface: AppColors.darkSurface,
-        )
-      : ColorScheme.fromSeed(
-          seedColor: AppColors.navy,
-          primary: AppColors.navy,
-          secondary: AppColors.orange,
-          error: AppColors.error,
-          surface: Colors.white,
-        );
-
+ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,
-    brightness: brightness,
-    colorScheme: scheme,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.navy,
+      primary: AppColors.navy,
+      secondary: AppColors.orange,
+      error: AppColors.error,
+    ),
   );
-
-  final ink = dark ? AppColors.darkInk : AppColors.ink;
-  final fieldColor = dark ? AppColors.darkField : AppColors.field;
 
   OutlineInputBorder border(Color c, [double w = 0]) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),
@@ -55,7 +28,7 @@ ThemeData _build(Brightness brightness) {
   );
 
   return base.copyWith(
-    scaffoldBackgroundColor: dark ? AppColors.darkBg : AppColors.bg,
+    scaffoldBackgroundColor: AppColors.bg,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.navy,
       foregroundColor: Colors.white,
@@ -64,22 +37,22 @@ ThemeData _build(Brightness brightness) {
     ),
     textTheme: GoogleFonts.plusJakartaSansTextTheme(
       base.textTheme,
-    ).apply(bodyColor: ink, displayColor: ink),
+    ).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: fieldColor,
+      fillColor: AppColors.field,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       prefixIconColor: AppColors.muted,
       suffixIconColor: AppColors.muted,
       border: border(Colors.transparent),
       enabledBorder: border(Colors.transparent),
-      focusedBorder: border(dark ? AppColors.orange : AppColors.navy, 1.6),
+      focusedBorder: border(AppColors.navy, 1.6),
       errorBorder: border(AppColors.error, 1.2),
       focusedErrorBorder: border(AppColors.error, 1.6),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? AppColors.darkField : AppColors.navy,
+      backgroundColor: AppColors.navy,
       contentTextStyle: const TextStyle(color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

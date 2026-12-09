@@ -59,36 +59,6 @@ class AuthService {
     }
   }
 
-  /// Reads users/{uid} (name, phone, city, address, ...). Empty map if none.
-  Future<Map<String, dynamic>> fetchProfile() async {
-    final user = _auth.currentUser;
-    if (user == null) {
-      return {};
-    }
-    final doc = await _db.collection('users').doc(user.uid).get();
-    return doc.data() ?? {};
-  }
-
-  /// merge:true keeps email and createdAt from sign-up.
-  /// Without it, set() would replace the whole document.
-  Future<void> updateProfile({
-    required String name,
-    required String phone,
-    required String city,
-    required String address,
-  }) async {
-    final user = _auth.currentUser;
-    if (user == null) {
-      throw StateError('Not logged in');
-    }
-    await _db.collection('users').doc(user.uid).set({
-      'name': name,
-      'phone': phone,
-      'city': city,
-      'address': address,
-    }, SetOptions(merge: true));
-  }
-
   Future<void> signOut() => _auth.signOut();
 
   /// Turns Firebase errors into short, readable messages.

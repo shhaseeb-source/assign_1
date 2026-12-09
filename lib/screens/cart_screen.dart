@@ -129,7 +129,7 @@ class _CartScreenState extends State<CartScreen> {
     final busy = _busy.contains(item.id);
     return Card(
       margin: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.surface,
+      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -154,8 +154,8 @@ class _CartScreenState extends State<CartScreen> {
                       const SizedBox(height: 6),
                       Text(
                         money(item.lineTotal),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
+                        style: const TextStyle(
+                          color: AppColors.navy,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
