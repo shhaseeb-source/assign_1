@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../services/notification_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'notification_settings_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -44,18 +43,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Notifications'),
-      actions: [
-        IconButton(
-          tooltip: 'Notification settings',
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
-          ),
-        ),
-      ],
-    ),
+    appBar: AppBar(title: const Text('Notifications')),
     body: SafeArea(
       top: false,
       child: ListenableBuilder(
@@ -79,7 +67,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                 Text(_notifications.error!, style: const TextStyle(color: AppColors.error)),
                 const SizedBox(height: 12),
               ],
-              if (_notifications.supported && _notifications.pushEnabled)
+              if (_notifications.supported)
                 FilledButton.icon(
                   onPressed: _notifications.busy
                       ? null
