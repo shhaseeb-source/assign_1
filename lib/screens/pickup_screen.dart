@@ -5,6 +5,8 @@ import 'package:latlong2/latlong.dart';
 import '../models/pickup_point.dart';
 import '../services/pickup_service.dart';
 import '../services/pickup_location_service.dart';
+import '../services/pickup_distance_service.dart';
+import '../services/pickup_directions_service.dart';
 import '../services/shop_service.dart';
 import '../shop_widgets.dart';
 import '../widgets.dart';
@@ -22,6 +24,7 @@ class _PickupScreenState extends State<PickupScreen> {
   late Future<List<PickupPoint>> _loading;
   String _query = '';
   final _location = PickupLocationService();
+  final _directions = PickupDirectionsService();
   Position? _position;
   int _locationRequest = 0;
   bool _finding = false;
@@ -68,6 +71,13 @@ class _PickupScreenState extends State<PickupScreen> {
   }
 
   void _reload() => setState(() => _loading = _service.loadPoints());
+
+  Future<void> _openDirections(PickupPoint point) async {
+    final opened = await _directions.open(point);
+    if (mounted && !opened) {
+      showMessage(context, 'No map app or browser could open directions.');
+    }
+  }
 
   void _pick(PickupPoint point) => showMessage(context, point.name);
 
@@ -118,7 +128,20 @@ class _PickupScreenState extends State<PickupScreen> {
               );
             }
             final points = snapshot.data!;
-            final visible = points.where((point) {
+            final position = _position;
+            final ranked = position == null
+                ? <PickupDistance>[]
+                : rankPickupPoints(
+                    points,
+                    latitude: position.latitude,
+                    longitude: position.longitude,
+                  );
+            final distances = {for (final distance in ranked) distance.point.id: distance};
+            final nearest = ranked.isEmpty ? null : ranked.first;
+            final ordered = position == null
+                ? points
+                : ranked.map((distance) => distance.point).toList();
+            final visible = ordered.where((point) {
               final query = _query.trim().toLowerCase();
               return point.name.toLowerCase().contains(query) ||
                   point.address.toLowerCase().contains(query);
@@ -143,6 +166,8 @@ class _PickupScreenState extends State<PickupScreen> {
                           userLocation: _position == null ? null :
                             LatLng(_position!.latitude, _position!.longitude),
                           locationRequest: _locationRequest,
+                          nearestLocation: nearest == null ? null :
+                            LatLng(nearest.point.lat, nearest.point.lng),
                         ),
                         const SizedBox(height: 12),
                         FilledButton.tonalIcon(
@@ -170,6 +195,21 @@ class _PickupScreenState extends State<PickupScreen> {
                         ],
                         if (_position != null) ...[
                           const SizedBox(height: 8),
+                          if (nearest != null)
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.secondaryContainer,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: ListTile(
+                                leading: Icon(Icons.near_me_rounded, color: colors.onSecondaryContainer),
+                                title: Text('Nearest: ${nearest.point.name}',
+                                  style: TextStyle(fontWeight: FontWeight.w800,
+                                    color: colors.onSecondaryContainer)),
+                                subtitle: Text('${nearest.label} · Straight-line distance',
+                                  style: TextStyle(color: colors.onSecondaryContainer)),
+                              ),
+                            ),
                           Text('You are here (±${_position!.accuracy.round()} m)',
                             style: TextStyle(color: colors.onSurfaceVariant)),
                         ],
@@ -202,18 +242,66 @@ class _PickupScreenState extends State<PickupScreen> {
                     itemCount: visible.length,
                     itemBuilder: (context, index) {
                       final point = visible[index];
+                      final distance = distances[point.id];
+                      final isNearest = nearest?.point.id == point.id;
                       return Card(
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          leading: CircleAvatar(
-                            backgroundColor: colors.secondaryContainer,
-                            foregroundColor: colors.onSecondaryContainer,
-                            child: const Icon(Icons.storefront_outlined),
+                        color: isNearest ? colors.secondaryContainer : null,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: isNearest ? colors.secondary : colors.outlineVariant,
                           ),
-                          title: Text(point.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(point.address),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
                           onTap: () => _pick(point),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      backgroundColor: colors.secondaryContainer,
+                                      foregroundColor: colors.onSecondaryContainer,
+                                      child: const Icon(Icons.storefront_outlined),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(point.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                          const SizedBox(height: 4),
+                                          Text(point.address),
+                                          if (isNearest)
+                                            Text('Nearest point', style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: colors.onSecondaryContainer,
+                                            )),
+                                        ],
+                                      ),
+                                    ),
+                                    if (distance != null) ...[
+                                      const SizedBox(width: 8),
+                                      Text(distance.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => _openDirections(point),
+                                    icon: const Icon(Icons.directions_outlined),
+                                    label: const Text('Directions'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       );
                     },

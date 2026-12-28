@@ -14,12 +14,14 @@ class PickupMap extends StatefulWidget {
     required this.onMarkerTap,
     this.userLocation,
     this.locationRequest = 0,
+    this.nearestLocation,
   });
 
   final List<PickupPoint> points;
   final ValueChanged<PickupPoint> onMarkerTap;
   final LatLng? userLocation;
   final int locationRequest;
+  final LatLng? nearestLocation;
 
   @override
   State<PickupMap> createState() => _PickupMapState();
@@ -55,6 +57,8 @@ class _PickupMapState extends State<PickupMap> {
     final user = widget.userLocation;
     if (user == null) {
       _fitPoints();
+    } else if (widget.nearestLocation != null) {
+      _fit([user, widget.nearestLocation!]);
     } else {
       _controller.move(user, 14);
     }
@@ -64,7 +68,8 @@ class _PickupMapState extends State<PickupMap> {
   void didUpdateWidget(covariant PickupMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.locationRequest != widget.locationRequest ||
-        oldWidget.points != widget.points) {
+        oldWidget.points != widget.points ||
+        oldWidget.nearestLocation != widget.nearestLocation) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _focusLocation());
     }
   }
