@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../models/pickup_point.dart';
 import '../services/pickup_service.dart';
+import '../services/pickup_location_service.dart';
 import '../services/shop_service.dart';
 import '../shop_widgets.dart';
 import '../widgets.dart';
@@ -18,6 +21,45 @@ class _PickupScreenState extends State<PickupScreen> {
   final _service = PickupService();
   late Future<List<PickupPoint>> _loading;
   String _query = '';
+  final _location = PickupLocationService();
+  Position? _position;
+  int _locationRequest = 0;
+  bool _finding = false;
+  String? _locationError;
+  LocationRecovery _recovery = LocationRecovery.none;
+
+  Future<void> _findNearest() async {
+    if (_finding) return;
+    setState(() {
+      _finding = true;
+      _locationError = null;
+      _recovery = LocationRecovery.none;
+      _position = null;
+    });
+    try {
+      final position = await _location.locate();
+      if (!mounted) return;
+      setState(() {
+        _position = position;
+        _locationRequest++;
+      });
+    } on PickupLocationException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _locationError = error.message;
+        _recovery = error.recovery;
+      });
+    } finally {
+      if (mounted) setState(() => _finding = false);
+    }
+  }
+
+  Future<void> _openSettings() async {
+    final opened = await _location.openSettings(_recovery);
+    if (!opened && mounted) {
+      showMessage(context, 'Open your phone settings to enable location.');
+    }
+  }
 
   @override
   void initState() {
@@ -95,7 +137,42 @@ class _PickupScreenState extends State<PickupScreen> {
                         Text('${points.length} pickup points available',
                           style: TextStyle(color: colors.onSurfaceVariant)),
                         const SizedBox(height: 12),
-                        PickupMap(points: points, onMarkerTap: _showMarker),
+                        PickupMap(
+                          points: points,
+                          onMarkerTap: _showMarker,
+                          userLocation: _position == null ? null :
+                            LatLng(_position!.latitude, _position!.longitude),
+                          locationRequest: _locationRequest,
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.tonalIcon(
+                          onPressed: _finding ? null : _findNearest,
+                          icon: _finding
+                              ? const SizedBox(
+                                  width: 18, height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.my_location_rounded),
+                          label: Text(_finding ? 'Finding your location...' :
+                            'Find nearest pickup point'),
+                        ),
+                        if (_locationError != null) ...[
+                          const SizedBox(height: 8),
+                          Text(_locationError!, style: TextStyle(color: colors.error)),
+                          if (_recovery != LocationRecovery.none)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: _openSettings,
+                                child: const Text('Open settings'),
+                              ),
+                            ),
+                        ],
+                        if (_position != null) ...[
+                          const SizedBox(height: 8),
+                          Text('You are here (±${_position!.accuracy.round()} m)',
+                            style: TextStyle(color: colors.onSurfaceVariant)),
+                        ],
                         const SizedBox(height: 16),
                         TextField(
                           decoration: const InputDecoration(

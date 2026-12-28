@@ -12,10 +12,14 @@ class PickupMap extends StatefulWidget {
     super.key,
     required this.points,
     required this.onMarkerTap,
+    this.userLocation,
+    this.locationRequest = 0,
   });
 
   final List<PickupPoint> points;
   final ValueChanged<PickupPoint> onMarkerTap;
+  final LatLng? userLocation;
+  final int locationRequest;
 
   @override
   State<PickupMap> createState() => _PickupMapState();
@@ -45,6 +49,25 @@ class _PickupMapState extends State<PickupMap> {
   }
 
   void _fitPoints() => _fit(widget.points.map(_coordinate).toList());
+
+  void _focusLocation() {
+    if (!_ready || !mounted) return;
+    final user = widget.userLocation;
+    if (user == null) {
+      _fitPoints();
+    } else {
+      _controller.move(user, 14);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PickupMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.locationRequest != widget.locationRequest ||
+        oldWidget.points != widget.points) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusLocation());
+    }
+  }
 
   void _zoom(double amount) {
     if (!_ready) return;
@@ -88,7 +111,7 @@ class _PickupMapState extends State<PickupMap> {
                 ),
                 onMapReady: () {
                   _ready = true;
-                  WidgetsBinding.instance.addPostFrameCallback((_) => _fitPoints());
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _focusLocation());
                 },
               ),
               children: [
@@ -99,6 +122,29 @@ class _PickupMapState extends State<PickupMap> {
                 ),
                 MarkerLayer(
                   markers: [
+                    if (widget.userLocation != null)
+                      Marker(
+                        point: widget.userLocation!,
+                        width: 32,
+                        height: 32,
+                        child: Semantics(
+                          label: 'Your location',
+                          child: Center(
+                            child: Container(
+                              width: 21,
+                              height: 21,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFF1976D2),
+                                border: Border.all(color: Colors.white, width: 3),
+                                boxShadow: const [
+                                  BoxShadow(color: Colors.black38, blurRadius: 5),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     for (final point in widget.points)
                       Marker(
                         point: _coordinate(point),
