@@ -1,0 +1,13 @@
+{
+  "name": "shopease-pickup-seeder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One-time Firestore pickup-point setup for Assignment 4",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.3.0"
+  }
+}
