@@ -5,6 +5,7 @@ import '../services/pickup_service.dart';
 import '../services/shop_service.dart';
 import '../shop_widgets.dart';
 import '../widgets.dart';
+import '../widgets/pickup_map.dart';
 
 class PickupScreen extends StatefulWidget {
   const PickupScreen({super.key});
@@ -27,6 +28,23 @@ class _PickupScreenState extends State<PickupScreen> {
   void _reload() => setState(() => _loading = _service.loadPoints());
 
   void _pick(PickupPoint point) => showMessage(context, point.name);
+
+  void _showMarker(PickupPoint point) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: ListTile(
+            leading: const Icon(Icons.location_on_outlined),
+            title: Text(point.name),
+            subtitle: Text(point.address),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +94,8 @@ class _PickupScreenState extends State<PickupScreen> {
                         const SizedBox(height: 4),
                         Text('${points.length} pickup points available',
                           style: TextStyle(color: colors.onSurfaceVariant)),
+                        const SizedBox(height: 12),
+                        PickupMap(points: points, onMarkerTap: _showMarker),
                         const SizedBox(height: 16),
                         TextField(
                           decoration: const InputDecoration(
