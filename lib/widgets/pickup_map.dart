@@ -122,34 +122,11 @@ class _PickupMapState extends State<PickupMap> {
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'pk.edu.nfciet.shopease.assignment4',
+                  userAgentPackageName: 'com.example.shopease.assignment4',
                   maxNativeZoom: 19,
                 ),
                 MarkerLayer(
                   markers: [
-                    if (widget.userLocation != null)
-                      Marker(
-                        point: widget.userLocation!,
-                        width: 32,
-                        height: 32,
-                        child: Semantics(
-                          label: 'Your location',
-                          child: Center(
-                            child: Container(
-                              width: 21,
-                              height: 21,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFF1976D2),
-                                border: Border.all(color: Colors.white, width: 3),
-                                boxShadow: const [
-                                  BoxShadow(color: Colors.black38, blurRadius: 5),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     for (final point in widget.points)
                       Marker(
                         point: _coordinate(point),
@@ -165,6 +142,35 @@ class _PickupMapState extends State<PickupMap> {
                       ),
                   ],
                 ),
+                if (widget.userLocation != null)
+                  IgnorePointer(
+                    child: MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: widget.userLocation!,
+                          width: 32,
+                          height: 32,
+                          child: Semantics(
+                            label: 'Your location',
+                            child: Center(
+                              child: Container(
+                                width: 21,
+                                height: 21,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFF1976D2),
+                                  border: Border.all(color: Colors.white, width: 3),
+                                  boxShadow: const [
+                                    BoxShadow(color: Colors.black38, blurRadius: 5),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
             Positioned(

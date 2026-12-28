@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/product.dart';
 import '../models/cart_item.dart';
 import '../models/cart_totals.dart';
+import '../models/pickup_point.dart';
+import '../validators.dart';
 
 /// Firebase operations are kept out of widgets so errors can be handled once.
 class ShopService {
@@ -137,6 +139,7 @@ class ShopService {
   Future<String> placeOrder({
     required String orderId,
     required Map<String, String> address,
+    PickupPoint? pickupPoint,
   }) async {
     final owner = uid;
     // Reusing this screen's order ID makes a retry after a lost response safe.
@@ -149,6 +152,36 @@ class ShopService {
         .get(const GetOptions(source: Source.server));
     if (previous.docs.isNotEmpty) {
       return orderId;
+    }
+
+    final name = address['name']?.trim() ?? '';
+    final phone = address['phone']?.trim() ?? '';
+    if (name.isEmpty || Validators.phone(phone) != null) {
+      throw const ShopException('Enter a valid name and phone number.');
+    }
+    if (pickupPoint == null &&
+        ((address['city'] ?? '').trim().isEmpty ||
+         (address['street'] ?? '').trim().isEmpty)) {
+      throw const ShopException('Enter your city and street address.');
+    }
+
+    // Re-read the selected pickup point from the server. Never save a point
+    // that was removed or changed after the customer selected it.
+    PickupPoint? verifiedPoint;
+    if (pickupPoint != null) {
+      final selectedDoc = await db.collection('pickupPoints')
+          .doc(pickupPoint.id)
+          .get(const GetOptions(source: Source.server));
+      if (!selectedDoc.exists) {
+        throw const ShopException('This pickup point is unavailable. Choose another.');
+      }
+      verifiedPoint = PickupPoint.fromMap(selectedDoc.id, selectedDoc.data()!);
+      if (verifiedPoint.name != pickupPoint.name ||
+          verifiedPoint.address != pickupPoint.address ||
+          verifiedPoint.lat != pickupPoint.lat ||
+          verifiedPoint.lng != pickupPoint.lng) {
+        throw const ShopException('This pickup point changed. Choose it again.');
+      }
     }
 
     final checkout = await loadCheckout();
@@ -182,7 +215,7 @@ class ShopService {
     if (uid != owner) {
       throw const ShopException('Your session changed. Please log in again.');
     }
-    final totals = CartTotals(checkout.items);
+    final totals = CartTotals(checkout.items, storePickup: verifiedPoint != null);
     final orderRef = db.collection('orders').doc(orderId);
     final batch = db.batch();
     batch.set(orderRef, {
@@ -191,7 +224,7 @@ class ShopService {
       'subtotal': totals.subtotal,
       'deliveryFee': totals.deliveryFee,
       'total': totals.total,
-      'address': address,
+      ...orderDeliveryFields(address: address, pickupPoint: verifiedPoint),
       'paymentMethod': 'COD',
       'status': 'placed',
       'createdAt': FieldValue.serverTimestamp(),
@@ -204,12 +237,33 @@ class ShopService {
     return orderRef.id;
   }
 
+  /// Kept separate so the two Firestore payload shapes can be unit-tested.
+  static Map<String, dynamic> orderDeliveryFields({
+    required Map<String, String> address,
+    PickupPoint? pickupPoint,
+  }) {
+    if (pickupPoint == null) {
+      return {'deliveryType': 'home', 'address': address};
+    }
+    return {
+      'deliveryType': 'pickup',
+      'pickupPoint': {
+        'id': pickupPoint.id,
+        'name': pickupPoint.name,
+        'address': pickupPoint.address,
+        'location': GeoPoint(pickupPoint.lat, pickupPoint.lng),
+        'customerName': address['name'],
+        'customerPhone': address['phone'],
+      },
+    };
+  }
+
   static String message(Object error) {
     if (error is ShopException) {
       return error.message;
     }
     if (error is FormatException) {
-      return 'Product or cart data is invalid. Check Firestore field names and number types.';
+      return 'Product, cart or pickup point data is invalid. Check Firestore field names and number types.';
     }
     if (error is FirebaseException) {
       switch (error.code) {

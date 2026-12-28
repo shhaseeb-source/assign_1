@@ -13,7 +13,9 @@ import '../widgets.dart';
 import '../widgets/pickup_map.dart';
 
 class PickupScreen extends StatefulWidget {
-  const PickupScreen({super.key});
+  const PickupScreen({super.key, this.selectedPointId});
+
+  final String? selectedPointId;
 
   @override
   State<PickupScreen> createState() => _PickupScreenState();
@@ -70,7 +72,10 @@ class _PickupScreenState extends State<PickupScreen> {
     _loading = _service.loadPoints();
   }
 
-  void _reload() => setState(() => _loading = _service.loadPoints());
+  void _reload() => setState(() {
+    _query = '';
+    _loading = _service.loadPoints();
+  });
 
   Future<void> _openDirections(PickupPoint point) async {
     final opened = await _directions.open(point);
@@ -79,23 +84,48 @@ class _PickupScreenState extends State<PickupScreen> {
     }
   }
 
-  void _pick(PickupPoint point) => showMessage(context, point.name);
+  bool _picked = false;
 
-  void _showMarker(PickupPoint point) {
-    showModalBottomSheet<void>(
+  void _pick(PickupPoint point) {
+    if (_picked || !mounted) return;
+    _picked = true;
+    Navigator.of(context).pop(point);
+  }
+
+  Future<void> _showMarker(PickupPoint point) async {
+    final selected = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: ListTile(
-            leading: const Icon(Icons.location_on_outlined),
-            title: Text(point.name),
-            subtitle: Text(point.address),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.location_on_outlined),
+                title: Text(point.name),
+                subtitle: Text(point.address),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(sheetContext).pop(true),
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Choose this pickup point'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _openDirections(point),
+                icon: const Icon(Icons.directions_outlined),
+                label: const Text('Directions'),
+              ),
+            ],
           ),
         ),
       ),
     );
+    if (selected == true && mounted) _pick(point);
   }
 
   @override
@@ -276,6 +306,9 @@ class _PickupScreenState extends State<PickupScreen> {
                                           Text(point.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                                           const SizedBox(height: 4),
                                           Text(point.address),
+                                          if (widget.selectedPointId == point.id)
+                                            const Text('Currently selected',
+                                              style: TextStyle(fontWeight: FontWeight.w700)),
                                           if (isNearest)
                                             Text('Nearest point', style: TextStyle(
                                               fontWeight: FontWeight.w700,
@@ -291,13 +324,22 @@ class _PickupScreenState extends State<PickupScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 8),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: () => _openDirections(point),
-                                    icon: const Icon(Icons.directions_outlined),
-                                    label: const Text('Directions'),
-                                  ),
+                                Wrap(
+                                  alignment: WrapAlignment.end,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: () => _openDirections(point),
+                                      icon: const Icon(Icons.directions_outlined),
+                                      label: const Text('Directions'),
+                                    ),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () => _pick(point),
+                                      icon: const Icon(Icons.check_rounded),
+                                      label: const Text('Choose'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

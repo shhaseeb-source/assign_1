@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/cart_totals.dart';
+import '../models/pickup_point.dart';
 import '../services/auth_service.dart';
 import '../services/order_notifier.dart';
 import '../services/shop_service.dart';
@@ -25,6 +26,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   late final String _orderId;
   bool _placing = false;
   bool _pickup = false;
+  PickupPoint? _chosenPoint;
+
+  Future<void> _choosePickup() async {
+    FocusScope.of(context).unfocus();
+    final chosen = await Navigator.of(context).push<PickupPoint>(
+      MaterialPageRoute(
+        builder: (_) => PickupScreen(selectedPointId: _chosenPoint?.id),
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() => _chosenPoint = chosen);
+  }
 
   @override
   void initState() {
@@ -55,25 +68,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     } // synchronous guard also covers very fast double taps
     FocusScope.of(context).unfocus();
-    if (_pickup) {
-      showMessage(context, 'Pickup ordering will be enabled in the final step.');
+    if (!_form.currentState!.validate()) {
       return;
     }
-    if (!_form.currentState!.validate()) {
+    final chosen = _pickup ? _chosenPoint : null;
+    if (_pickup && chosen == null) {
+      showMessage(context, 'Choose a pickup point');
       return;
     }
     setState(() => _placing = true);
     try {
       final id = await _shop.placeOrder(
         orderId: _orderId,
+        pickupPoint: chosen,
         address: {
           'name': _name.text.trim(),
           'phone': _phone.text.trim(),
-          'city': _city.text.trim(),
-          'street': _address.text.trim(),
+          if (!_pickup) ...{
+            'city': _city.text.trim(),
+            'street': _address.text.trim(),
+          },
         },
       );
-      await OrderNotifier.show(id); // NEW: notification (never throws)
+      await OrderNotifier.show(id, pickupPointName: chosen?.name);
       if (!mounted) {
         return;
       }
@@ -82,7 +99,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         MaterialPageRoute(builder: (_) => const ProductListScreen()),
         (_) => false,
       );
-      showMessage(context, 'Order placed! ID: $id');
+      showMessage(context, chosen == null
+          ? 'Order placed! ID: $id'
+          : 'Pickup order placed at ${chosen.name}! ID: $id');
     } catch (e) {
       if (mounted) {
         showMessage(context, ShopService.message(e));
@@ -116,7 +135,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 onRetry: () => setState(() => _checkout = _shop.loadCheckout()),
               );
             }
-            final totals = CartTotals(snapshot.data!.items);
+            final homeTotals = CartTotals(snapshot.data!.items);
+            final totals = CartTotals(snapshot.data!.items, storePickup: _pickup);
             if (totals.isEmpty) {
               return const ShopStatus(
                 message: 'Your cart is empty. Add a product first.',
@@ -179,9 +199,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               RadioListTile<bool>(
                                 value: false,
                                 title: const Text('Home delivery'),
-                                subtitle: Text(totals.deliveryFee == 0
+                                subtitle: Text(homeTotals.deliveryFee == 0
                                     ? 'Free delivery'
-                                    : money(totals.deliveryFee)),
+                                    : money(homeTotals.deliveryFee)),
                                 secondary: const Icon(Icons.local_shipping_outlined),
                               ),
                               const Divider(height: 1),
@@ -197,11 +217,43 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                       const SizedBox(height: 16),
                       if (_pickup)
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.location_on_outlined),
-                          label: const Text('Choose pickup point'),
-                          onPressed: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(builder: (_) => const PickupScreen()),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(Icons.location_on_outlined,
+                                        color: Theme.of(context).colorScheme.primary),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _chosenPoint?.name ?? 'No pickup point chosen',
+                                            style: const TextStyle(fontWeight: FontWeight.w800),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(_chosenPoint?.address ??
+                                              'Choose a location to collect your order.'),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  icon: const Icon(Icons.map_outlined),
+                                  label: Text(_chosenPoint == null
+                                      ? 'Choose pickup point' : 'Change pickup point'),
+                                  onPressed: _choosePickup,
+                                ),
+                              ],
+                            ),
                           ),
                         )
                       else ...[
@@ -242,10 +294,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const SizedBox(height: 12),
                       TotalsPanel(
                         subtotal: money(totals.subtotal),
-                        delivery: _pickup || totals.deliveryFee == 0
-                            ? 'Free'
-                            : money(totals.deliveryFee),
-                        total: money(_pickup ? totals.subtotal : totals.total),
+                        delivery: money(totals.deliveryFee),
+                        total: money(totals.total),
                         child: FilledButton(
                           onPressed: _placing ? null : _place,
                           child: Padding(

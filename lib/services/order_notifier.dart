@@ -47,7 +47,7 @@ class OrderNotifier {
     } catch (_) {}
   }
 
-  static Future<void> show(String orderId) async {
+  static Future<void> show(String orderId, {String? pickupPointName}) async {
     if (!_ready) {
       return;
     }
@@ -59,7 +59,9 @@ class OrderNotifier {
       await _plugin.show(
         id: 1001,
         title: 'Order placed',
-        body: 'Order $orderId: delivery in 3–5 days.',
+        body: pickupPointName == null
+            ? 'Order $orderId: delivery in 3–5 days.'
+            : 'Ready for pickup at $pickupPointName in 2 days.',
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channel.id,
