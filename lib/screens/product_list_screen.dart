@@ -11,6 +11,7 @@ import 'home_tab.dart';
 import 'image_credits_screen.dart';
 import 'login_screen.dart';
 import 'profile_tab.dart';
+import 'orders_tab.dart';
 
 /// Host screen: app bar + the selected tab + bottom navigation bar.
 /// Splash, Login and Checkout still open this screen, so they are unchanged.
@@ -23,7 +24,7 @@ class ProductListScreen extends StatefulWidget {
 class _ProductListScreenState extends State<ProductListScreen> {
   StreamSubscription<User?>? _authListener;
   bool _redirecting = false;
-  int _tab = 0; // 0 = Home, 1 = Profile
+  int _tab = 0; // 0 = Home, 1 = Profile, 2 = Orders
 
   @override
   void initState() {
@@ -96,8 +97,21 @@ class _ProductListScreenState extends State<ProductListScreen> {
         ),
       ],
     ),
-    // IndexedStack keeps both tabs alive, so switching tabs never reloads them.
-    body: IndexedStack(index: _tab, children: const [HomeTab(), ProfileTab()]),
+    // Keep Home and Profile alive; subscribe to orders only when shown.
+    body: IndexedStack(
+      index: _tab,
+      children: [
+        const HomeTab(),
+        const ProfileTab(),
+        if (_tab == 2)
+          OrdersTab(
+            key: ValueKey(FirebaseAuth.instance.currentUser?.uid),
+            onShop: () => setState(() => _tab = 0),
+          )
+        else
+          const SizedBox.shrink(),
+      ],
+    ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
       onDestinationSelected: (i) => setState(() => _tab = i),
@@ -111,6 +125,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
           icon: Icon(Icons.person_outline),
           selectedIcon: Icon(Icons.person),
           label: 'Profile',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.receipt_long_outlined),
+          selectedIcon: Icon(Icons.receipt_long_rounded),
+          label: 'Orders',
         ),
       ],
     ),

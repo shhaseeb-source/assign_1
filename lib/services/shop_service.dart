@@ -146,11 +146,10 @@ class ShopService {
     // The userId filter lets the owner-only rules authorize this query.
     final previous = await db
         .collection('orders')
-        .where('userId', isEqualTo: owner)
-        .where(FieldPath.documentId, isEqualTo: orderId)
-        .limit(1)
+        .doc(orderId)
         .get(const GetOptions(source: Source.server));
-    if (previous.docs.isNotEmpty) {
+
+    if (previous.exists) {
       return orderId;
     }
 

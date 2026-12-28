@@ -99,9 +99,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         MaterialPageRoute(builder: (_) => const ProductListScreen()),
         (_) => false,
       );
-      showMessage(context, chosen == null
-          ? 'Order placed! ID: $id'
-          : 'Pickup order placed at ${chosen.name}! ID: $id');
+      showMessage(
+        context,
+        chosen == null
+            ? 'Order placed successfully!'
+            : 'Pickup order placed successfully at ${chosen.name}!',
+      );
     } catch (e) {
       if (mounted) {
         showMessage(context, ShopService.message(e));
